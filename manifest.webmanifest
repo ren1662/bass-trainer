@@ -1,7 +1,7 @@
 {
-  "name": "ベース指板トレーナー",
-  "short_name": "Bass Trainer",
-  "description": "ベースの指板の音名とスケールを覚える練習アプリ",
+  "name": "指板トレーナー",
+  "short_name": "指板トレーナー",
+  "description": "ベースとギターの指板の音名・度数・スケールをゲームで覚える練習アプリ",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

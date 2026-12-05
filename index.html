@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ベース指板トレーナー</title>
+<title>指板トレーナー</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#E4EFE9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Bass Trainer">
+<meta name="apple-mobile-web-app-title" content="指板トレーナー">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -296,7 +296,7 @@ nav.bottom{border-top:2.5px solid var(--ink)}
 .board.compact .num{font-size:10px}
 
 /* ===== 横画面（スマホを横にしたとき）：1画面に収める ===== */
-@media (orientation: landscape) and (max-height: 520px){
+@media (orientation: landscape) and (max-height: 820px){
   .modal{align-items:center}
   .sheet{max-width:min(820px,96vw);border-radius:22px;padding:14px 20px;max-height:calc(100vh - 12px)}
   .split{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:center}
@@ -310,7 +310,7 @@ nav.bottom{border-top:2.5px solid var(--ink)}
   .rstats{margin:0 0 8px}
   .rstats div{padding:6px 4px}
   .rstats b{font-size:18px}
-  body.playing main{display:grid;grid-template-columns:minmax(230px,33%) 1fr;column-gap:16px;align-content:start;max-width:none;
+  body.playing main{display:grid;grid-template-columns:minmax(230px,33%) 1fr;column-gap:16px;align-content:start;max-width:1200px;
     padding:0 calc(12px + env(safe-area-inset-right)) 6px calc(12px + env(safe-area-inset-left))}
   body.playing main > *{grid-column:1}
   body.playing main > .pbar{grid-column:1 / -1;padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:2px}
@@ -321,7 +321,7 @@ nav.bottom{border-top:2.5px solid var(--ink)}
   .fb{margin-top:4px;font-size:14px;min-height:20px}
   .keys{gap:6px;margin-top:8px}
   .keys button{padding:9px 0;font-size:15px}
-  .cell{height:44px}
+  .cell{height:clamp(34px, calc((100vh - 120px) / 6), 56px)}
   .board{grid-template-columns:22px 30px repeat(var(--cols,12),minmax(26px,1fr))!important}
   .board.compact .cell{height:40px}
   .board.compact{grid-template-columns:20px 24px repeat(var(--cols,12),minmax(22px,1fr))!important}
@@ -335,11 +335,31 @@ nav.bottom{border-top:2.5px solid var(--ink)}
   .board.compact .cell{height:36px}
   .keys button{padding:7px 0}
 }
+.topr{display:flex;align-items:center;gap:8px}
+.instbtn{font-family:var(--hfont);font-size:13px;background:var(--panel);color:var(--ink);border:2.5px solid var(--ink);border-radius:999px;padding:4px 12px;box-shadow:2px 2px 0 var(--ink);cursor:pointer;transform:rotate(3deg)}
+.instpick{display:grid;gap:10px;margin-top:14px}
+.instpick button{display:flex;align-items:center;gap:12px;text-align:left;font-size:16px;padding:14px 16px}
+.instpick button small{display:block;font-family:var(--bfont);font-size:12px;color:var(--mute)}
+.instpick button.cur{background:var(--accent2)}
+/* ギター（6弦）は1本ずつのマスを少し低く */
+body.inst-guitar .cell{height:40px}
+body.inst-guitar .board.compact .cell{height:34px}
+body.inst-guitar .dot{min-width:28px;height:28px}
+body.inst-guitar .board.compact .dot{min-width:22px;height:22px}
+@media (orientation: landscape) and (max-height: 820px){
+  body.inst-guitar .cell{height:clamp(28px, calc((100vh - 110px) / 7.2), 48px)}
+  body.inst-guitar .board.compact .cell{height:clamp(26px, calc((100vh - 110px) / 7.4), 40px)}
+  body.inst-guitar .dot{min-width:24px;height:24px;font-size:11px}
+}
+.top{gap:8px}
+.top h1{white-space:nowrap;font-size:clamp(14px,4.3vw,19px);min-width:0;overflow:hidden;text-overflow:ellipsis}
+.instbtn,.top .total{white-space:nowrap;flex:0 0 auto}
+@media (max-width:380px){ .top .total{font-size:12px;padding:4px 8px} .instbtn{font-size:12px;padding:3px 9px} }
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header class="top"><h1>ベース指板トレーナー</h1><span class="total" id="total">★ 0</span></header>
+<header class="top"><h1 id="apptitle">指板トレーナー</h1><div class="topr"><button class="instbtn" id="instbtn" aria-label="楽器を切り替える"></button><span class="total" id="total">★ 0</span></div></header>
 <main id="screen"></main>
 <nav class="bottom" id="nav">
   <button data-v="map" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>冒険</button>
@@ -349,7 +369,7 @@ nav.bottom{border-top:2.5px solid var(--ink)}
 
 <script>
 /* ================================================================
-   ベース指板トレーナー v1.0.0
+   指板トレーナー（ベース／ギター） v1.0.0
    ================================================================ */
 const APP_VERSION = '1.0.0';
 const DEV_UNLOCK_ALL = true; // 開発用：全ステージを開放（リリース前に false に戻す）
@@ -359,8 +379,21 @@ const CONTACT_URL = '';
 const NAMES  = { b:['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'], '#':['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'] };
 const DOREMI = { b:['ド','レ♭','レ','ミ♭','ミ','ファ','ソ♭','ソ','ラ♭','ラ','シ♭','シ'], '#':['ド','ド♯','レ','レ♯','ミ','ファ','ファ♯','ソ','ソ♯','ラ','ラ♯','シ'] };
 const NATURAL = [0,2,4,5,7,9,11];
-const TUNING  = { 4:[43,38,33,28], 5:[43,38,33,28,23] }; // 上から G D A E (B)
-const STRNAME = ['G','D','A','E','B'];
+// ===== 楽器（ベース4弦／ベース5弦／ギター）。切り替えるとページを読み直す =====
+const INST = (()=>{ try{ const v=localStorage.getItem('fq_inst'); if(v==='bass4'||v==='bass5'||v==='guitar') return v;
+  const b=JSON.parse(localStorage.getItem('bfq_settings')||'{}'); return b.strings===5?'bass5':'bass4'; }catch(e){ return 'bass4'; } })();
+const INST_CHOSEN = (()=>{ try{ return !!localStorage.getItem('fq_inst') || !!localStorage.getItem('bfq_prog2'); }catch(e){ return true; } })();
+const IS_GT = INST==='guitar';
+const INST_NAME = {bass4:'ベース（4弦）', bass5:'ベース（5弦）', guitar:'ギター（6弦）'};
+function setInst(v){ try{ localStorage.setItem('fq_inst', v); }catch(e){} location.reload(); }
+// 開放弦の高さ（MIDI番号）。画面の上の弦から順に
+const TUN = IS_GT ? [64,59,55,50,45,40] : (INST==='bass5' ? [43,38,33,28,23] : [43,38,33,28]);
+const NS = TUN.length;
+const STRNAME = ['G','D','A','E','B'];           // ベースの弦（上から）
+const GT_SNAME = ['E','B','G','D','A','E'];      // ギターの開放弦の音名（1弦〜6弦）
+const SLAB = IS_GT ? ['e','B','G','D','A','E'] : STRNAME.slice(0,NS); // 指板の左のラベル
+const strShort = s => IS_GT ? `${s+1}弦（${GT_SNAME[s]}）` : `${STRNAME[s]}弦`;   // 問題文用
+const strFull  = s => IS_GT ? `${s+1}弦（${GT_SNAME[s]}）` : STRNO[STRNAME[s]];    // 「◯弦（音名）」
 const DEG = {0:'R',1:'♭2',2:'2',3:'♭3',4:'3',5:'4',6:'♭5',7:'5',8:'♭6',9:'6',10:'♭7',11:'7'};
 const SCALES = {
   // ---- 基本（ステージでも使用） ----
@@ -408,20 +441,24 @@ const MAXF = 12;
 const DEXF = 24; // 図鑑だけ24フレットまで表示
 
 /* ---------- 保存 ---------- */
+const PFX = IS_GT ? 'gfq_' : 'bfq_';
 const store = {
-  get(k,d){ try{ const v=localStorage.getItem('bfq_'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
-  set(k,v){ try{ localStorage.setItem('bfq_'+k, JSON.stringify(v)); }catch(e){} },
-  del(k){ try{ localStorage.removeItem('bfq_'+k); }catch(e){} }
+  // ベースとギターは記録を別々に保存（bfq_ / gfq_）
+  get(k,d){ try{ const v=localStorage.getItem(PFX+k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
+  set(k,v){ try{ localStorage.setItem(PFX+k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(PFX+k); }catch(e){} }
 };
-const S = Object.assign({strings:4, acc:'b', nota:'abc', sound:true, oct:true, lefty:false, unlockAll:false}, store.get('settings',{}));
+const S = Object.assign({acc:'b', nota:'abc', sound:true, oct:true, lefty:false, unlockAll:false}, store.get('settings',{}));
+S['strings'] = NS; // 弦の数は楽器で決まる
 const saveS = ()=>store.set('settings',S);
 const $ = id => document.getElementById(id);
 const rand = n => Math.floor(Math.random()*n);
 const pcOf = m => ((m%12)+12)%12;
 const nm = pc => (S.nota==='doremi'?DOREMI:NAMES)[S.acc][pcOf(pc)];
 const nmL = pc => NAMES[S.acc][pcOf(pc)]; // コード名は常に英語表記
-const midiAt = (s,f) => TUNING[S.strings][s] + f;
-const strIdx = list => list==='all' ? [...Array(S.strings).keys()] : list.map(n=>STRNAME.indexOf(n)).filter(i=>i>=0 && i<S.strings);
+const midiAt = (s,f) => TUN[s] + f;
+// ステージの弦指定：'all'／ベースは弦名（'E'など）／ギターは番号（0=1弦〜5=6弦）
+const strIdx = list => list==='all' ? [...Array(NS).keys()] : list.map(n=> typeof n==='number'? n : STRNAME.indexOf(n)).filter(i=>i>=0 && i<NS);
 const accH = t => String(t).replace(/([♭♯])/g,'<span class="acc">$1</span>');
 const nameHtml = pc => S.nota==='doremi' ? `<b class="jp">${accH(nm(pc))}</b>` : `<b>${accH(nm(pc))}</b>`;
 
@@ -435,7 +472,7 @@ function tone(freq, type, dur, vol, when=0){
   o.connect(g); g.connect(a.destination); o.start(t); o.stop(t+dur+.05);
 }
 let lastVoice=null;
-function pluck(midi, dur=2.2, when=0){
+function pluckBass(midi, dur=2.2, when=0){
   const a=audio(); if(!a||!S.sound) return;
   const t=a.currentTime+when, f=440*Math.pow(2,(midi-69)/12)*(S.oct?2:1);
   // ベースは1本の弦で1音ずつ鳴るので、前の音は自然に止める
@@ -451,6 +488,26 @@ function pluck(midi, dur=2.2, when=0){
   o1.start(t); o2.start(t); o1.stop(t+dur+.05); o2.stop(t+dur+.05);
   lastVoice={g, o:[o1,o2]};
 }
+// ギターは弦ごとに音が重なって鳴るので、前の音は止めない（同時に鳴るのは最大6音まで）
+const voices=[];
+function pluckGT(midi, dur=2.0, when=0){
+  const a=audio(); if(!a||!S.sound) return;
+  const t=a.currentTime+when, f=440*Math.pow(2,(midi-69)/12);
+  while(voices.length>=6){ const v=voices.shift(); try{ v.g.gain.cancelScheduledValues(a.currentTime); v.g.gain.setTargetAtTime(0.0001,a.currentTime,0.03); v.o.forEach(o=>o.stop(a.currentTime+0.2)); }catch(e){} }
+  const o1=a.createOscillator(), o2=a.createOscillator(), o3=a.createOscillator(), g=a.createGain(), lp=a.createBiquadFilter();
+  o1.type='sawtooth'; o1.frequency.value=f; o2.type='triangle'; o2.frequency.value=f; o3.type='sine'; o3.frequency.value=f*2;
+  const g3=a.createGain(); g3.gain.value=.25;
+  lp.type='lowpass'; lp.Q.value=0.8;
+  // ピッキング直後は明るく、すぐ丸い音になる
+  lp.frequency.setValueAtTime(5200,t); lp.frequency.exponentialRampToValueAtTime(1600,t+0.12); lp.frequency.exponentialRampToValueAtTime(700,t+dur);
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.2,t+0.004);
+  g.gain.exponentialRampToValueAtTime(0.09,t+0.3); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o1.connect(lp); o2.connect(lp); o3.connect(g3); g3.connect(lp); lp.connect(g); g.connect(a.destination);
+  [o1,o2,o3].forEach(o=>{ o.start(t); o.stop(t+dur+.05); });
+  const v={g, o:[o1,o2,o3]}; voices.push(v);
+  setTimeout(()=>{ const i=voices.indexOf(v); if(i>=0) voices.splice(i,1); }, (when+dur+0.1)*1000);
+}
+const pluck = (m,d,w)=> IS_GT ? pluckGT(m,d??2.0,w||0) : pluckBass(m,d??2.2,w||0);
 const sfx = {
   ok(combo){ const b=880*Math.pow(2,Math.min(combo,12)/24); tone(b,'sine',.12,.12,.02); tone(b*1.5,'sine',.18,.1,.09); },
   ng(){ tone(110,'square',.2,.08); tone(98,'square',.25,.07,.08); },
@@ -461,7 +518,7 @@ const sfx = {
 
 /* ---------- 苦手の記録 ---------- */
 let STATS = store.get('stats',{}); // key: "E-3" → {n, ok, t(平均ms), h:[直近の正誤]}
-const skey = (s,f)=>STRNAME[s]+'-'+f;
+const skey = (s,f)=> IS_GT ? 's'+(s+1)+'-'+f : STRNAME[s]+'-'+f;
 function record(s,f,ok,ms){
   const k=skey(s,f), r=STATS[k]||{n:0,ok:0,t:0,h:[]};
   r.n++; if(ok) r.ok++; r.t = r.t? Math.round(r.t*0.7+Math.min(ms,8000)*0.3) : Math.min(ms,8000);
@@ -484,7 +541,8 @@ function pickRandom(cands, avoid){ // 完全ランダム（直前と同じ場所
 
 /* ---------- ワールドとステージ ---------- */
 const W = (id,name,desc,stages)=>({id,name,desc,stages});
-function stringWorld(no, str, label){
+// ---------- ベースのワールド ----------
+function bassStringWorld(no, str, label){
   return W('w'+no, `${label}`, `${str}弦の音名を覚えよう。開放弦は ${str}（${ {E:'ミ',A:'ラ',D:'レ',G:'ソ'}[str] }）。`, [
     {k:str+'1', t:`${str}弦 ♯♭なしの音`, type:'name', strs:[str], f:[0,12], nat:true, n:10, d:'光った場所の音名を答えよう。12フレットまでの、♯♭のない音だけが出ます。'},
     {k:str+'2', t:`${str}弦で音をさがせ`, type:'pos', strs:[str], f:[0,12], nat:true, n:10, d:'言われた音を、指板の上でタップしよう。♯♭のない音だけが出ます。'},
@@ -492,11 +550,11 @@ function stringWorld(no, str, label){
     {k:str+'4', t:`${str}弦マスター`, type:'pos', strs:[str], f:[0,12], nat:false, n:12, d:'12フレットまでの全部の音をさがそう。'},
   ]);
 }
-const WORLDS = [
-  stringWorld(1,'E','E弦の洞窟'),
-  stringWorld(2,'A','A弦の森'),
-  stringWorld(3,'D','D弦の砂漠'),
-  stringWorld(4,'G','G弦の雪山'),
+const BASS_WORLDS = [
+  bassStringWorld(1,'E','E弦の洞窟'),
+  bassStringWorld(2,'A','A弦の森'),
+  bassStringWorld(3,'D','D弦の砂漠'),
+  bassStringWorld(4,'G','G弦の雪山'),
   W('w5','ポジションの谷','実際の演奏では、手を置く場所（ポジション）を決めて、その近くの4〜5フレットで弾きます。範囲をしぼって、ポジションごとに覚えよう。', [
     {k:'P1', t:'ローポジション（0〜4）', type:'name', strs:'all', f:[0,4], nat:false, n:12, d:'開放弦〜4フレット。初心者が一番よく使う場所です。'},
     {k:'P2', t:'ローポジションでさがせ', type:'pos', strs:'all', grp:true, f:[0,4], nat:false, n:12, d:'0〜4フレットの中で、言われた音をさがそう。'},
@@ -534,6 +592,63 @@ const WORLDS = [
     {k:'CT4', t:'開放弦のコードトーン', type:'shape', chords:['majtri','mintri','maj7','m7','dom7'], rootStr:['E','A'], open:true, n:4, d:'ルートが0〜4フレット。開放弦を使うと、形が変わります。'},
   ]),
 ];
+
+// ---------- ギターのワールド ----------
+function gtStringWorld(no, ss, name, desc){
+  const t = ss.map(s=>(s+1)+'弦').join('・'), k='S'+ss.map(s=>s+1).join('');
+  return W('w'+no, name, desc, [
+    {k:k+'1', t:`${t} ♯♭なしの音`, type:'name', strs:ss, f:[0,12], nat:true, n:10, d:'光った場所の音名を答えよう。12フレットまでの、♯♭のない音だけが出ます。'},
+    {k:k+'2', t:`${t}で音をさがせ`, type:'pos', strs:ss, f:[0,12], nat:true, n:10, d:'言われた音を、指板の上でタップしよう。♯♭のない音だけが出ます。'},
+    {k:k+'3', t:`${t} 12フレットまで`, type:'name', strs:ss, f:[0,12], nat:false, n:12, d:'♯♭のある音も登場。12フレットで1周することに注目。'},
+    {k:k+'4', t:`${t}マスター`, type:'pos', strs:ss, f:[0,12], nat:false, n:12, d:'12フレットまでの全部の音をさがそう。'},
+  ]);
+}
+const GT_WORLDS = [
+  gtStringWorld(1,[5,0],'E弦の洞窟','6弦と1弦は、どちらも開放が E（ミ）。高さはちがっても音名の並びは同じなので、2本まとめて覚えよう。'),
+  gtStringWorld(2,[4],'A弦の森','5弦の開放は A（ラ）。6弦と5弦は、パワーコードやバレーコードのルートをさがす基本の弦です。'),
+  gtStringWorld(3,[3],'D弦の砂漠','4弦の開放は D（レ）。'),
+  gtStringWorld(4,[2],'G弦の雪山','3弦の開放は G（ソ）。'),
+  gtStringWorld(5,[1],'B弦の火山','2弦の開放は B（シ）。ほかの弦どうしは5フレットで次の弦の開放と同じ音になるけど、3弦と2弦のあいだだけは4フレット。ここがギター指板のクセです。'),
+  W('w6','ポジションの谷','実際の演奏では、手を置く場所（ポジション）を決めて、その近くの4〜5フレットで弾きます。範囲をしぼって、ポジションごとに覚えよう。', [
+    {k:'P1', t:'ローポジション（0〜4）', type:'name', strs:'all', f:[0,4], nat:false, n:12, d:'開放弦〜4フレット。オープンコードで一番よく使う場所です。'},
+    {k:'P2', t:'ローポジションでさがせ', type:'pos', strs:'all', grp:true, f:[0,4], nat:false, n:12, d:'0〜4フレットの中で、言われた音をさがそう。'},
+    {k:'P3', t:'5フレット周辺（5〜9）', type:'name', strs:'all', f:[5,9], nat:false, n:12, d:'5フレットと7フレットのマークが目印。5フレットの音は、1本細い弦の開放と同じ音（3弦だけは4フレットが2弦の開放と同じ）。'},
+    {k:'P4', t:'5〜9フレットでさがせ', type:'pos', strs:'all', grp:true, f:[5,9], nat:false, n:12, d:'マークを手がかりに、すばやく見つけよう。'},
+    {k:'P5', t:'ハイポジション（8〜12）', type:'name', strs:'all', f:[8,12], nat:false, n:12, d:'12フレットは開放弦と同じ音名。12から数えると早く分かります。'},
+    {k:'P6', t:'8〜12フレットでさがせ', type:'pos', strs:'all', grp:true, f:[8,12], nat:false, n:12, d:'高い位置でも迷わず見つけよう。'},
+    {k:'P7', t:'ポジション移動（3〜7）', type:'mix', strs:'all', grp:true, f:[3,7], nat:false, n:14, d:'ローとミドルのつなぎ目。答える・さがすがランダムに出ます。'},
+    {k:'P8', t:'ポジション移動（7〜11）', type:'mix', strs:'all', grp:true, f:[7,11], nat:false, n:14, d:'ミドルとハイのつなぎ目。'},
+  ]),
+  W('w7','指板の大地','6本の弦・12フレットすべて。ここを越えれば指板マスター！', [
+    {k:'A1', t:'12フレットまで全部', type:'name', strs:'all', f:[0,12], nat:false, n:15, d:'指板の全部から出題。'},
+    {k:'A2', t:'全部の弦でさがせ', type:'pos', strs:'all', f:[0,12], nat:false, n:15, d:'言われた弦で、言われた音をさがそう。'},
+    {k:'A3', t:'指板の迷宮', type:'mix', strs:'all', f:[0,12], nat:false, n:20, d:'答える・さがすのミックスで20問。'},
+  ]),
+  W('w8','度数の橋','ルート（赤い丸）から見て、指定された度数がどこにあるかを覚えよう。前半はルートと同じ5フレットの範囲で、後半はルートから離れた範囲でさがします。同じ度数が範囲内にいくつかあるときは、6・5弦／4・3弦／2・1弦のどこで答えるかを指定します。', [
+    {k:'D1', t:'近くの5度とオクターブ', type:'deg', degs:[7,0], n:10, d:'明るい5フレットの範囲の中にルートがあります。同じ範囲の中から、5度やオクターブ上・下のルートをさがそう。'},
+    {k:'D2', t:'近くの3度（長3度・短3度）', type:'deg', degs:[4,3], n:10, d:'3度はコードの明るい・暗いを決める音。長3度と短3度は1フレットちがいです。'},
+    {k:'D3', t:'近くの7度（長7度・短7度）', type:'deg', degs:[11,10], n:10, d:'♭7はセブンスコードの音。7と♭7も1フレットちがいです。'},
+    {k:'D4', t:'近くのいろいろな度数', type:'deg', degs:[0,2,3,4,5,7,9,10,11], n:12, d:'2・4・6も加わって、メジャースケール＋♭3・♭7の度数すべて。'},
+    {k:'D5', t:'遠くの5度とオクターブ', type:'deg', degs:[7,0], far:true, n:10, d:'ここからは、ルートから離れたフレット範囲（明るい5フレット）の中で答えます。'},
+    {k:'D6', t:'遠くの3度と7度', type:'deg', degs:[3,4,10,11], far:true, n:12, d:'離れた場所の3度・7度。コードトーンを指板全体で見つける練習です。'},
+    {k:'D7', t:'遠くのすべての度数', type:'deg', degs:[0,1,2,3,4,5,6,7,8,9,10,11], far:true, n:15, d:'♭2・♭5・♭6も入った12種類すべて。ここまでできれば度数マスター！'},
+  ]),
+  W('w9','スケールの塔','実際に弾くときの「指の形（フォーム）」でスケールを覚えよう。決まったフレットの範囲にあるスケールの音を、すべてタップしたらクリア。', [
+    {k:'SPX', t:'ペンタトニック（メジャー／マイナー）', type:'shape', penta:true, n:3, d:'ギターソロの定番フォーム。メジャーペンタかマイナーペンタかをよく見て、範囲内の音を全部タップ。ルートが6弦に来る形と、5弦に来る形が出ます。'},
+    {k:'SM1', t:'メジャー（6弦・5弦ルート）', type:'shape', scales:['major'], rootStr:[5,4], n:3, d:'6弦か5弦にルートがある、4フレット幅のメジャースケール。人さし指〜小指で1フレットずつ担当します（ルートは中指）。'},
+    {k:'SMN', t:'マイナー（6弦・5弦ルート）', type:'shape', scales:['minor'], rootStr:[5,4], n:3, d:'ナチュラルマイナーの4フレット幅の形。ルートは人さし指で押さえます。'},
+    {k:'SM3', t:'開放弦メジャー（E〜A♭）', type:'shape', scales:['major'], rootStr:[5], open:true, n:3, d:'6弦の0〜4フレット（E・F・G♭・G・A♭）がルート。開放弦を使うので、フォームの形が変わります。'},
+    {k:'SM4', t:'開放弦メジャー（A〜D♭）', type:'shape', scales:['major'], rootStr:[4], open:true, n:3, d:'5弦の0〜4フレット（A・B♭・B・C・D♭）がルート。開放弦を使う形です。'},
+  ]),
+  W('w10','コードトーンの城','コードの構成音（コードトーン）を、実際に弾く形で覚えよう。アルペジオやソロでコードの音をねらう練習になります。', [
+    {k:'CT1', t:'メジャーとマイナー', type:'shape', chords:['majtri','mintri'], rootStr:[5,4], n:3, d:'R（ルート）・3度・5度。メジャーとマイナーは3度だけがちがいます。'},
+    {k:'CT2', t:'ダイアトニックコード（キーC）', type:'shape', diatonic:true, key:0, rootStr:[5,4], n:4, d:'キーCの中で使われる7つのコード（C△7・Dm7・Em7・F△7・G7・Am7・Bm7♭5）。度数（Ⅰ〜Ⅶ）とコードの形をセットで覚えよう。'},
+    {k:'CT3', t:'ダイアトニックコード（いろいろなキー）', type:'shape', diatonic:true, key:'rand', rootStr:[5,4], n:4, d:'キーが変わっても、Ⅰ△7・Ⅱm7・Ⅴ7…の並びは同じ。'},
+    {k:'CT4', t:'開放弦のコードトーン', type:'shape', chords:['majtri','mintri','maj7','m7','dom7'], rootStr:[5,4], open:true, n:4, d:'ルートが0〜4フレット。開放弦を使うと、形が変わります。'},
+  ]),
+];
+
+const WORLDS = IS_GT ? GT_WORLDS : BASS_WORLDS;
 const ALL=[]; WORLDS.forEach((w,wi)=>w.stages.forEach((st,si)=>{ st.id=`${wi+1}-${si+1}`; st.w=wi; st.i=ALL.length; ALL.push(st); }));
 let PROG = store.get('prog2',{});
 const stars = id => { const st=ALL.find(x=>x.id===id); const p=st&&PROG[st.k]; return (p&&p.stars)||0; };
@@ -562,14 +677,14 @@ function layShape(s0, r, ivs, lo, hi, allowStretch){
   let cur=s0;
   for(const iv of steps){
     const m=rootM+iv; let placed=null;
-    for(let s=cur; s>=0; s--){ const f=m-TUNING[S.strings][s]; if(f>=lo && f<=hi){ placed={s,f}; break; } }
-    if(!placed && iv<=12 && allowStretch){ const f=m-TUNING[S.strings][0]; if(f>hi && f<=hi+3 && cur>=0){ placed={s:0,f,stretch:true}; } }
+    for(let s=cur; s>=0; s--){ const f=m-TUN[s]; if(f>=lo && f<=hi){ placed={s,f}; break; } }
+    if(!placed && iv<=12 && allowStretch){ const f=m-TUN[0]; if(f>hi && f<=hi+3 && cur>=0){ placed={s:0,f,stretch:true}; } }
     if(!placed) break;
     out.push({s:placed.s, f:placed.f, m, iv, stretch:!!placed.stretch}); cur=placed.s;
   }
   return out;
 }
-function makeShape(st, rootPc, ivs){
+function makeShapeBass(st, rootPc, ivs){
   // ルートの候補（弦とフレット）。押さえやすい2〜9フレット（開放弦ステージは0〜4）から選ぶ
   let cands=[];
   st.rootStr.forEach(n=>{ const s0=STRNAME.indexOf(n); const fs = st.open? [0,1,2,3,4] : [2,3,4,5,6,7,8,9];
@@ -588,13 +703,13 @@ function makeShape(st, rootPc, ivs){
   });
   // 範囲（窓）の中にあるスケール音を、低い順にすべて並べる
   const root=pcOf(midiAt(s0,r)), all=[];
-  for(let s=0;s<S.strings;s++) for(let f=best.win[0];f<=best.win[1];f++){ const m=midiAt(s,f), iv=pcOf(m-root); if(ivs.includes(iv)) all.push({s,f,m,iv}); }
+  for(let s=0;s<NS;s++) for(let f=best.win[0];f<=best.win[1];f++){ const m=midiAt(s,f), iv=pcOf(m-root); if(ivs.includes(iv)) all.push({s,f,m,iv}); }
   all.sort((a,b)=>a.m-b.m);
   return {s0, sname, r, root, pos:all, win:[best.win[0], best.win[1]]};
 }
 
 // ペンタトニックの5フレット形。マイナーのルートは4弦か3弦（＝メジャーのルートは3弦か2弦）
-function makePenta(){
+function makePentaBass(){
   const minor = Math.random()<.5, key = minor? 'npent':'mpent', sc=SCALES[key];
   const variant = rand(2); // 0: マイナーのルートが4弦(E) / 1: 3弦(A)
   const sname = minor? (variant?'A':'E') : (variant?'D':'A');
@@ -602,14 +717,15 @@ function makePenta(){
   const rs = minor? [3,4,5,6,7,8,9,10] : [1,2,3,4,5,6,7,8];
   const r = rs[rand(rs.length)], lo = minor? r-2 : r, hi = lo+4;
   const root=pcOf(midiAt(s0,r)), all=[];
-  for(let s=0;s<S.strings;s++) for(let f=lo;f<=hi;f++){ const m=midiAt(s,f), iv=pcOf(m-root); if(sc.iv.includes(iv)) all.push({s,f,m,iv}); }
+  for(let s=0;s<NS;s++) for(let f=lo;f<=hi;f++){ const m=midiAt(s,f), iv=pcOf(m-root); if(sc.iv.includes(iv)) all.push({s,f,m,iv}); }
   all.sort((a,b)=>a.m-b.m);
   return {sc, shp:{s0, sname, r, root, pos:all, win:[lo,hi]}, minorRootStr: minor? sname : (variant?'A':'E')};
 }
 
 // 弦のグループ：高い弦（2・1弦）、低い弦（4・3弦）、5弦ベースの5弦。同じ音が範囲内に複数あるときの指定に使う
-const strGroups = () => S.strings===5 ? {high:[0,1], low:[2,3], b:[4]} : {high:[0,1], low:[2,3]};
-const GROUP_LABEL = {high:'2・1弦', low:'4・3弦', b:'5弦'};
+// ギターは2・1／4・3／6・5弦（どのペアも完全4度なので、5フレット内に同じ音は1つだけ）
+const strGroups = () => IS_GT ? {high:[0,1], mid:[2,3], low:[4,5]} : NS===5 ? {high:[0,1], low:[2,3], b:[4]} : {high:[0,1], low:[2,3]};
+const GROUP_LABEL = IS_GT ? {high:'2・1弦', mid:'4・3弦', low:'6・5弦'} : {high:'2・1弦', low:'4・3弦', b:'5弦'};
 // 候補の位置（"s-f"）が複数あれば、どのグループで答えるかをランダムに決める
 function pickGroup(keys){
   if(keys.length<=1) return {grp:null, targets:keys};
@@ -617,9 +733,43 @@ function pickGroup(keys){
   const o=opts[rand(opts.length)]; return {grp:o[0], targets:o[1]};
 }
 
+// ---------- ギターのフォーム（4フレット幅のボックス） ----------
+// 窓（フレット範囲）の中にあるスケール音を、低い順にすべて並べる
+function collect(root, ivs, lo, hi){
+  const all=[];
+  for(let s=0;s<NS;s++) for(let f=lo;f<=hi;f++){ const m=midiAt(s,f), iv=pcOf(m-root); if(ivs.includes(iv)) all.push({s,f,m,iv}); }
+  return all.sort((a,b)=>a.m-b.m);
+}
+// ギターの4フレット幅の形：
+//  メジャー系（3度が長3度）→ ルートを中指で押さえる [r-1, r+2]
+//  マイナー系（3度が短3度）→ ルートを人さし指で押さえる [r, r+3]
+// どちらも6弦ルートなら4弦、5弦ルートなら3弦の r+2 にオクターブ上のルートが入る
+const isMinorish = ivs => ivs.includes(3) && !ivs.includes(4);
+function makeShapeGT(st, rootPc, ivs){
+  const minorish=isMinorish(ivs);
+  let cands=[];
+  st.rootStr.forEach(s0=>{ const fs = st.open? [0,1,2,3,4] : (minorish? [1,2,3,4,5,6,7,8,9] : [2,3,4,5,6,7,8,9,10]);
+    fs.forEach(f=>{ if(rootPc==null || pcOf(midiAt(s0,f))===rootPc) cands.push({s0,f}); }); });
+  const pick=cands[rand(cands.length)], s0=pick.s0, r=pick.f;
+  const win = st.open ? [0,4] : (minorish? [r, r+3] : [r-1, r+2]);
+  const root=pcOf(midiAt(s0,r));
+  return {s0, r, root, pos:collect(root, ivs, win[0], win[1]), win};
+}
+// ペンタトニック（ボックス型）。メジャー／マイナー × ルート6弦／5弦
+function makePentaGT(){
+  const minor = Math.random()<.5, sc=SCALES[minor? 'npent':'mpent'];
+  const s0 = rand(2)? 5 : 4;
+  const rs = minor? [1,2,3,4,5,6,7,8,9] : [2,3,4,5,6,7,8,9,10];
+  const r = rs[rand(rs.length)], win = minor? [r, r+3] : [r-1, r+2];
+  const root=pcOf(midiAt(s0,r));
+  return {sc, shp:{s0, r, root, pos:collect(root, sc.iv, win[0], win[1]), win}};
+}
+const makeShape = (st, rootPc, ivs) => IS_GT ? makeShapeGT(st, rootPc, ivs) : makeShapeBass(st, rootPc, ivs);
+const makePenta = () => IS_GT ? makePentaGT() : makePentaBass();
+
 /* ---------- 指板 ---------- */
 function board(el, marks, onTap, opt={}){
-  const ns=S.strings, nf=opt.maxF ?? MAXF, f0=opt.minF ?? 0, range=opt.range;
+  const ns=NS, nf=opt.maxF ?? MAXF, f0=opt.minF ?? 0, range=opt.range;
   const g=document.createElement('div'); g.className='board'+(S.lefty?' lefty':'')+(opt.compact?' compact':'');
   const cols = nf-f0+(f0===0?0:1);
   g.style.setProperty('--cols', f0===0 ? cols : cols-1);
@@ -627,15 +777,15 @@ function board(el, marks, onTap, opt={}){
   g.style.gridTemplateColumns = opt.compact ? `20px ${f0===0?'26px ':''}repeat(${cols}, minmax(24px,1fr))` : `24px ${f0===0?'40px ':''}repeat(${cols}, minmax(${cols<=8?38:46}px,1fr))`;
   for(let s=0;s<ns;s++){
     const isHl = Array.isArray(opt.hlStr) ? opt.hlStr.includes(s) : opt.hlStr===s;
-    const lab=document.createElement('div'); lab.className='cell slab'+(isHl?' hlab':''); lab.textContent=STRNAME[s]; g.appendChild(lab);
+    const lab=document.createElement('div'); lab.className='cell slab'+(isHl?' hlab':''); lab.textContent=SLAB[s]; g.appendChild(lab);
     for(let f=f0;f<=nf;f++){
       const c=document.createElement('div'); c.className='cell '+(f===0?'open':'fret')+(f===f0&&f0>0?' cut':''); c.dataset.f=f;
-      c.style.setProperty('--sw', (1.5+s*0.8)+'px');
+      c.style.setProperty('--sw', (IS_GT ? 1+s*0.55 : 1.5+s*0.8)+'px');
       if(range && (f<range[0]||f>range[1]) && opt.keep!==s+'-'+f) c.classList.add('dim');
       if(isHl) c.classList.add('hl');
       const mid=Math.floor((ns-1)/2);
       if(f>0 && [3,5,7,9,15,17,19,21].includes(f) && s===mid) c.insertAdjacentHTML('beforeend','<div class="inlay"></div>');
-      if((f===12||f===24) && (s===0||s===ns-2)) c.insertAdjacentHTML('beforeend','<div class="inlay"></div>');
+      if((f===12||f===24) && (IS_GT ? (s===1||s===3) : (s===0||s===ns-2))) c.insertAdjacentHTML('beforeend','<div class="inlay"></div>');
       const m=marks[s+'-'+f];
       if(m) c.insertAdjacentHTML('beforeend',`<div class="dot ${m.cls||''}">${accH(m.label)}</div>`);
       if(onTap) c.addEventListener('click',()=>{ c.classList.remove('tap'); void c.offsetWidth; c.classList.add('tap'); onTap(s,f); });
@@ -677,7 +827,7 @@ function closeModal(){ const m=$('modal'); if(m) m.remove(); }
 function viewMap(){
   const nextSt = ALL.find(st=>unlocked(st) && stars(st.id)<2);
   let h='';
-  if(totalStars()===0) h+=`<div class="panel intro"><b style="font-size:17px">ようこそ、ベーシスト！</b>
+  if(totalStars()===0) h+=`<div class="panel intro"><b style="font-size:17px">ようこそ、${IS_GT?'ギタリスト':'ベーシスト'}！</b>
     <p>指板（ネック）のどこにどの音があるかを、ステージをクリアしながら覚えていくゲームです。</p>
     <p>・ライフは3つ。まちがえると1つ減ります<br>・1問ごとの時間切れはありません。じっくり考えてOK<br>・平均タイムが目標以内なら ★2 で、次のステージが開きます<br>・ノーミスで素早く答えると ★3つ！<br>・まちがえた音は「図鑑」の苦手特訓で練習できます</p>
     <p class="mute" style="font-size:13px">まずは光っている「1-1」をタップしてスタート。</p></div>`;
@@ -791,7 +941,7 @@ function play(st){
         $('p-q').innerHTML=`${g.grp?GROUP_LABEL[g.grp]+'で ':''}${nameHtml(G.q.pc)} をタップ`;
         board($('p-board'), {}, tapPos, Object.assign({range, hlStr:hs}, W0));
       } else {
-        $('p-q').innerHTML=`${STRNAME[p.s]}弦で ${nameHtml(G.q.pc)} をタップ`;
+        $('p-q').innerHTML=`${strShort(p.s)}で ${nameHtml(G.q.pc)} をタップ`;
         board($('p-board'), {}, tapPos, Object.assign({range, hlStr:p.s}, W0));
       }
       $('p-keys').innerHTML='';
@@ -804,7 +954,7 @@ function play(st){
     pluck(midiAt(q.s,q.f));
     b.classList.add(ok?'ok':'ng'); if(!ok){ const c=$('p-keys').querySelector(`[data-pc="${q.pc}"]`); if(c) c.classList.add('ok'); }
     board($('p-board'), {[q.s+'-'+q.f]:{label:nm(q.pc),cls:ok?'ok':'ng'}}, null, Object.assign({range}, W0));
-    fb(ok? (ms<1500?'すばやい！':'正解！') : `${STRNAME[q.s]}弦${q.f}フレットは「${nm(q.pc)}」`, ok);
+    fb(ok? (ms<1500?'すばやい！':'正解！') : `${strShort(q.s)} ${q.f}フレットは「${nm(q.pc)}」`, ok);
     G.answered++; if(hit(ok,ms,q.s,q.f)) later(nextQ, ok?650:1500);
   });
   function tapPos(s,f){
@@ -814,7 +964,7 @@ function play(st){
     pluck(midiAt(s,f));
     if(q.targets){
       if(q.grp && !strGroups()[q.grp].includes(s)){ fb(`${GROUP_LABEL[q.grp]}で答えてね`); return; }
-    } else if(s!==q.s){ fb(`${STRNAME[q.s]}弦で答えてね`); return; }
+    } else if(s!==q.s){ fb(`${strShort(q.s)}で答えてね`); return; }
     G.lock=true; stopGoal();
     const ok = q.targets ? q.targets.includes(s+'-'+f) : pc===q.pc;
     const marks={[s+'-'+f]:{label:nm(pc),cls:ok?'ok':'ng'}};
@@ -833,11 +983,11 @@ function play(st){
   function nextBox(){
     const key = st.scales[rand(st.scales.length)], sc=SCALES[key];
     const root = st.root==='rand' ? rand(12) : st.root;
-    const opts=[]; for(let s=S.strings-2;s<S.strings;s++) for(let f=1;f<=MAXF-4;f++) if(pcOf(midiAt(s,f))===root) opts.push({s,f});
+    const opts=[]; for(let s=NS-2;s<NS;s++) for(let f=1;f<=MAXF-4;f++) if(pcOf(midiAt(s,f))===root) opts.push({s,f});
     const p=opts[rand(opts.length)];
     const lo=Math.max(0,p.f-1), box=[lo, lo+4];
     const targets=[];
-    for(let s=0;s<S.strings;s++) for(let f=box[0];f<=box[1];f++){ const iv=pcOf(midiAt(s,f)-root); if(sc.iv.includes(iv) && !(s===p.s&&f===p.f)) targets.push(s+'-'+f); }
+    for(let s=0;s<NS;s++) for(let f=box[0];f<=box[1];f++){ const iv=pcOf(midiAt(s,f)-root); if(sc.iv.includes(iv) && !(s===p.s&&f===p.f)) targets.push(s+'-'+f); }
     G.q={type:'scale', root, sc, key, rs:p.s, rf:p.f, box, targets, found:{}};
     G.boxMiss=0; $('p-keys').innerHTML='';
     drawBox(); G.t0=performance.now();
@@ -877,16 +1027,16 @@ function play(st){
       let s0, r, box;
       if(!st.far){
         // 5フレットの範囲を決め、その中のランダムな位置にルートを置く
-        const lo=rand(MAXF-3); box=[lo, lo+4]; s0=rand(S.strings); r=lo+rand(5);
+        const lo=rand(MAXF-3); box=[lo, lo+4]; s0=rand(NS); r=lo+rand(5);
       } else {
         // ルートから離れた5フレットの範囲（ルートとのあいだを3フレット以上あける）
-        s0=rand(S.strings); r=rand(MAXF+1);
+        s0=rand(NS); r=rand(MAXF+1);
         const los=[]; for(let lo=0; lo<=MAXF-4; lo++){ if(lo>r+3 || lo+4<r-3) los.push(lo); }
         if(!los.length) continue;
         const lo=los[rand(los.length)]; box=[lo, lo+4];
       }
       const rootM=midiAt(s0,r), pc=pcOf(rootM+iv), t=[];
-      for(let s=0;s<S.strings;s++) for(let f=box[0];f<=box[1];f++){ if(s===s0&&f===r) continue; if(pcOf(midiAt(s,f))===pc) t.push(s+'-'+f); }
+      for(let s=0;s<NS;s++) for(let f=box[0];f<=box[1];f++){ if(s===s0&&f===r) continue; if(pcOf(midiAt(s,f))===pc) t.push(s+'-'+f); }
       if(!t.length) continue;
       // 範囲内に同じ度数が複数あるときは、低い弦（4・3弦）か高い弦（2・1弦）かをランダムに指定
       let grp=null, tt=t;
@@ -928,7 +1078,7 @@ function play(st){
     let rootPc=null, ivs, title, sub='', sc, shp;
     if(st.penta){
       const P=makePenta(); sc=P.sc; shp=P.shp;
-      title=`${nm(shp.root)} ${sc.name}`; sub=`ルートが${STRNO[shp.sname]}に来る5フレットの形`;
+      title=`${nm(shp.root)} ${sc.name}`; sub=`ルートが${strFull(shp.s0)}に来る${shp.win[1]-shp.win[0]+1}フレットの形`;
     } else {
       if(st.diatonic){
         const key = st.key==='rand'? rand(12) : st.key, d=DIATONIC[rand(DIATONIC.length)];
@@ -939,6 +1089,7 @@ function play(st){
       }
       shp=makeShape(st, rootPc, ivs);
       if(!st.diatonic) title=`${nm(shp.root)} ${sc.name.replace(/（.*）/,'')}`;
+      sub = (sub? sub+'　' : '') + `ルート：${strFull(shp.s0)}`;
     }
     G.q={type:'shape', sc, shp, found:{}, title, sub};
     G.boxMiss=0; $('p-keys').innerHTML='';
@@ -1053,7 +1204,7 @@ function confetti(){
 function viewDex(){
   const st=store.get('dex',{mode:'mastery', root:0, scale:'major', lab:'deg'});
   let total=0, got=0, seen=0;
-  for(let s=0;s<S.strings;s++) for(let f=0;f<=MAXF;f++){ total++; const m=mastery(s,f); if(m===2) got++; if(m>0) seen++; }
+  for(let s=0;s<NS;s++) for(let f=0;f<=MAXF;f++){ total++; const m=mastery(s,f); if(m===2) got++; if(m>0) seen++; }
   screen.innerHTML=`
     <div class="panel">
       <div class="row" style="justify-content:space-between"><b style="font-size:17px">覚えた音</b><span style="color:var(--brass2);font-weight:900">${got} / ${total}</span></div>
@@ -1077,10 +1228,10 @@ function viewDex(){
   const ctl=$('d-ctl'), leg=$('d-leg'), marks={};
   if(st.mode==='mastery'){
     // 13フレット以上は、12フレット下の同じ音の記録を表示
-    for(let s=0;s<S.strings;s++) for(let f=0;f<=DEXF;f++){ const m=mastery(s, f>MAXF? f-12 : f), pc=pcOf(midiAt(s,f)); marks[s+'-'+f]={label: m? nm(pc):'・', cls:'m'+m}; }
+    for(let s=0;s<NS;s++) for(let f=0;f<=DEXF;f++){ const m=mastery(s, f>MAXF? f-12 : f), pc=pcOf(midiAt(s,f)); marks[s+'-'+f]={label: m? nm(pc):'・', cls:'m'+m}; }
     leg.innerHTML='<span style="--c:var(--brass2)">覚えた</span><span style="--c:transparent;--b:2px solid var(--learn)">練習中</span><span style="--c:transparent;--b:1px dashed #6b5e50">まだ</span>';
   } else if(st.mode==='names'){
-    for(let s=0;s<S.strings;s++) for(let f=0;f<=DEXF;f++){ const pc=pcOf(midiAt(s,f)); marks[s+'-'+f]={label:nm(pc), cls: NATURAL.includes(pc)?'':'plain'}; }
+    for(let s=0;s<NS;s++) for(let f=0;f<=DEXF;f++){ const pc=pcOf(midiAt(s,f)); marks[s+'-'+f]={label:nm(pc), cls: NATURAL.includes(pc)?'':'plain'}; }
     leg.innerHTML='<span style="--c:var(--tone)">♯♭なし（幹音）</span><span style="--c:#cfc5b4">♯♭つき</span>';
   } else {
     ctl.innerHTML=`<label class="f">ルート<select id="d-root">${Array.from({length:12},(_,i)=>`<option value="${i}" ${i===st.root?'selected':''}>${nm(i)}</option>`).join('')}</select></label>
@@ -1090,13 +1241,13 @@ function viewDex(){
     $('d-sc').onchange=e=>{ st.scale=e.target.value; store.set('dex',st); viewDex(); };
     $('d-lab').onchange=e=>{ st.lab=e.target.value; store.set('dex',st); viewDex(); };
     const sc=SCALES[st.scale]||SCALES.major;
-    for(let s=0;s<S.strings;s++) for(let f=0;f<=DEXF;f++){ const m=midiAt(s,f), iv=pcOf(m-st.root); if(sc.iv.includes(iv)) marks[s+'-'+f]={label: st.lab==='deg'?degOf(sc,iv):nm(m), cls: iv===0?'root':''}; }
+    for(let s=0;s<NS;s++) for(let f=0;f<=DEXF;f++){ const m=midiAt(s,f), iv=pcOf(m-st.root); if(sc.iv.includes(iv)) marks[s+'-'+f]={label: st.lab==='deg'?degOf(sc,iv):nm(m), cls: iv===0?'root':''}; }
     leg.innerHTML='<span style="--c:var(--root)">ルート</span><span style="--c:var(--tone)">構成音</span>';
     $('d-desc').innerHTML=`<b style="color:var(--brass2)">${nm(st.root)} ${sc.name}</b><br>構成音：${sc.iv.map(i=>`${degOf(sc,i)}（${nm(st.root+i)}）`).join('・')}<br><span class="mute">${sc.u||''}</span>`;
   }
   board($('d-board'), marks, (s,f)=>pluck(midiAt(s,f)), {maxF:DEXF});
   $('d-weak').onclick=()=>{
-    const list=[]; for(let s=0;s<S.strings;s++) for(let f=0;f<=MAXF;f++) if(STATS[skey(s,f)]) list.push({s,f,w:weight(s,f)});
+    const list=[]; for(let s=0;s<NS;s++) for(let f=0;f<=MAXF;f++) if(STATS[skey(s,f)]) list.push({s,f,w:weight(s,f)});
     list.sort((a,b)=>b.w-a.w); const pool=list.slice(0,12);
     audio(); playWeak(pool);
   };
@@ -1111,27 +1262,28 @@ function viewSet(){
   const sw=(id,on)=>`<label class="switch"><input type="checkbox" id="${id}" ${on?'checked':''}><span></span></label>`;
   screen.innerHTML=`
     <div class="panel">
-      <div class="setrow"><div>弦の数</div><select id="s-strings"><option value="4">4弦</option><option value="5">5弦</option></select></div>
+      <div class="setrow"><div>楽器<small>ベースとギターで★・記録は別々に保存</small></div><select id="s-inst"><option value="bass4">ベース（4弦）</option><option value="bass5">ベース（5弦）</option><option value="guitar">ギター（6弦）</option></select></div>
       <div class="setrow"><div>音名の表記</div><select id="s-nota"><option value="abc">C D E</option><option value="doremi">ド レ ミ</option></select></div>
       <div class="setrow"><div>♯と♭<small>黒鍵の音をどちらで表示するか</small></div><select id="s-acc"><option value="b">♭（D♭）</option><option value="#">♯（C♯）</option></select></div>
       <div class="setrow"><div>左利き<small>指板を左右反転します</small></div>${sw('s-lefty',S.lefty)}</div>
       <div class="setrow"><div>音を鳴らす</div>${sw('s-sound',S.sound)}</div>
-      <div class="setrow"><div>1オクターブ上で鳴らす<small>スマホのスピーカーで聴きやすくなります</small></div>${sw('s-oct',S.oct)}</div>
+      ${IS_GT?'':`<div class="setrow"><div>1オクターブ上で鳴らす<small>スマホのスピーカーで聴きやすくなります</small></div>${sw('s-oct',S.oct)}</div>`}
     </div>
     <div class="panel">
       <div class="setrow"><div>すべてのステージを開放<small>経験者向け。好きなステージから遊べます</small></div>${sw('s-unlock',S.unlockAll)}</div>
       <div class="setrow"><div>データを初期化<small>★・スコア・苦手の記録をすべて消します</small></div><button class="btn" id="s-reset" style="padding:8px 14px;font-size:13px">初期化</button></div>
     </div>
     <div class="panel about">
-      ベース指板トレーナー　バージョン ${APP_VERSION}<br>
+      指板トレーナー　バージョン ${APP_VERSION}（いまの楽器：${INST_NAME[INST]}）<br>
       記録はこの端末の中だけに保存されます。<br>
       <a href="privacy.html">プライバシーポリシー</a>${CONTACT_URL?`　／　<a href="${CONTACT_URL}">ご意見・不具合の報告</a>`:''}<br>
-      <a href="classic.html">旧バージョン（ジャズ進行・耳トレなど）</a>
+      ${IS_GT?'':'<a href="classic.html">旧バージョン（ベース用：ジャズ進行・耳トレなど）</a>'}
     </div>`;
-  $('s-strings').value=S.strings; $('s-nota').value=S.nota; $('s-acc').value=S.acc;
+  $('s-inst').value=INST; $('s-nota').value=S.nota; $('s-acc').value=S.acc;
+  $('s-inst').addEventListener('change',e=>setInst(e.target.value));
   const bind=(id,key,conv)=>$(id).addEventListener('change',e=>{ S[key]=conv(e.target); saveS(); updTotal(); });
-  bind('s-strings','strings',t=>+t.value); bind('s-nota','nota',t=>t.value); bind('s-acc','acc',t=>t.value);
-  bind('s-lefty','lefty',t=>t.checked); bind('s-sound','sound',t=>t.checked); bind('s-oct','oct',t=>t.checked); bind('s-unlock','unlockAll',t=>t.checked);
+  bind('s-nota','nota',t=>t.value); bind('s-acc','acc',t=>t.value);
+  bind('s-lefty','lefty',t=>t.checked); bind('s-sound','sound',t=>t.checked); if($('s-oct')) bind('s-oct','oct',t=>t.checked); bind('s-unlock','unlockAll',t=>t.checked);
   $('s-reset').onclick=()=>{
     modal(`<h2>データを初期化しますか？</h2><p class="mute" style="font-size:14px">★・ベストスコア・苦手の記録がすべて消えます。元に戻せません。</p>
       <div class="row2"><button class="btn" id="r-no">やめる</button><button class="btn primary" id="r-yes" style="background:var(--ng);border-color:var(--ng);color:#fff">初期化する</button></div>`);
@@ -1140,8 +1292,26 @@ function viewSet(){
   };
 }
 
+/* ---------- 楽器の切り替え ---------- */
+function instPicker(first){
+  const opts=[['bass4','ベース（4弦）','E A D G'],['bass5','ベース（5弦）','B E A D G'],['guitar','ギター（6弦）','E A D G B E（レギュラーチューニング）']];
+  const m=modal(`<h2>${first?'どの楽器で練習する？':'楽器を切り替える'}</h2>
+    <p class="mute" style="font-size:13px;margin:4px 0 0">${first?'あとから右上のボタンでいつでも切り替えられます。':'★や記録は、ベースとギターで別々に保存されます。'}</p>
+    <div class="instpick">${opts.map(([v,n,d])=>`<button class="btn ${v===INST?'cur':''}" data-v="${v}"><span>${n}<small>${d}</small></span></button>`).join('')}</div>
+    ${first?'':'<div class="row2"><button class="btn" id="ip-close">とじる</button></div>'}`);
+  if(first) m.dataset.lock='1';
+  m.querySelectorAll('.instpick button').forEach(b=>b.onclick=()=>{ if(b.dataset.v===INST && !first){ closeModal(); return; } setInst(b.dataset.v); });
+  if($('ip-close')) $('ip-close').onclick=closeModal;
+}
+document.body.classList.add(IS_GT?'inst-guitar':'inst-bass');
+$('apptitle').textContent = '指板トレーナー';
+document.title = '指板トレーナー';
+$('instbtn').textContent = IS_GT ? 'ギター' : (INST==='bass5'?'ベース5弦':'ベース');
+$('instbtn').onclick=()=>{ audio(); instPicker(false); };
+
 /* ---------- 起動 ---------- */
 go('map');
+if(!INST_CHOSEN) instPicker(true);
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){ window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }); }
 </script>
 </body>
