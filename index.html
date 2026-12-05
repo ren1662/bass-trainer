@@ -499,13 +499,13 @@ const WORLDS = [
   stringWorld(4,'G','G弦の雪山'),
   W('w5','ポジションの谷','実際の演奏では、手を置く場所（ポジション）を決めて、その近くの4〜5フレットで弾きます。範囲をしぼって、ポジションごとに覚えよう。', [
     {k:'P1', t:'ローポジション（0〜4）', type:'name', strs:'all', f:[0,4], nat:false, n:12, d:'開放弦〜4フレット。初心者が一番よく使う場所です。'},
-    {k:'P2', t:'ローポジションでさがせ', type:'pos', strs:'all', f:[0,4], nat:false, n:12, d:'0〜4フレットの中で、言われた音をさがそう。'},
+    {k:'P2', t:'ローポジションでさがせ', type:'pos', strs:'all', grp:true, f:[0,4], nat:false, n:12, d:'0〜4フレットの中で、言われた音をさがそう。'},
     {k:'P3', t:'5フレット周辺（5〜9）', type:'name', strs:'all', f:[5,9], nat:false, n:12, d:'5フレットと7フレットのマークが目印。5フレットの音は、1本上の弦の開放と同じ音です。'},
-    {k:'P4', t:'5〜9フレットでさがせ', type:'pos', strs:'all', f:[5,9], nat:false, n:12, d:'マークを手がかりに、すばやく見つけよう。'},
+    {k:'P4', t:'5〜9フレットでさがせ', type:'pos', strs:'all', grp:true, f:[5,9], nat:false, n:12, d:'マークを手がかりに、すばやく見つけよう。'},
     {k:'P5', t:'ハイポジション（8〜12）', type:'name', strs:'all', f:[8,12], nat:false, n:12, d:'12フレットは開放弦と同じ音名。12から数えると早く分かります。'},
-    {k:'P6', t:'8〜12フレットでさがせ', type:'pos', strs:'all', f:[8,12], nat:false, n:12, d:'高い位置でも迷わず見つけよう。'},
-    {k:'P7', t:'ポジション移動（3〜7）', type:'mix', strs:'all', f:[3,7], nat:false, n:14, d:'ローとミドルのつなぎ目。答える・さがすがランダムに出ます。'},
-    {k:'P8', t:'ポジション移動（7〜11）', type:'mix', strs:'all', f:[7,11], nat:false, n:14, d:'ミドルとハイのつなぎ目。'},
+    {k:'P6', t:'8〜12フレットでさがせ', type:'pos', strs:'all', grp:true, f:[8,12], nat:false, n:12, d:'高い位置でも迷わず見つけよう。'},
+    {k:'P7', t:'ポジション移動（3〜7）', type:'mix', strs:'all', grp:true, f:[3,7], nat:false, n:14, d:'ローとミドルのつなぎ目。答える・さがすがランダムに出ます。'},
+    {k:'P8', t:'ポジション移動（7〜11）', type:'mix', strs:'all', grp:true, f:[7,11], nat:false, n:14, d:'ミドルとハイのつなぎ目。'},
   ]),
   W('w6','指板の大地','4本の弦・12フレットすべて。ここを越えれば指板マスター！', [
     {k:'A1', t:'12フレットまで全部', type:'name', strs:'all', f:[0,12], nat:false, n:15, d:'指板の全部から出題。'},
@@ -605,6 +605,16 @@ function makePenta(){
   for(let s=0;s<S.strings;s++) for(let f=lo;f<=hi;f++){ const m=midiAt(s,f), iv=pcOf(m-root); if(sc.iv.includes(iv)) all.push({s,f,m,iv}); }
   all.sort((a,b)=>a.m-b.m);
   return {sc, shp:{s0, sname, r, root, pos:all, win:[lo,hi]}, minorRootStr: minor? sname : (variant?'A':'E')};
+}
+
+// 弦のグループ：高い弦（2・1弦）、低い弦（4・3弦）、5弦ベースの5弦。同じ音が範囲内に複数あるときの指定に使う
+const strGroups = () => S.strings===5 ? {high:[0,1], low:[2,3], b:[4]} : {high:[0,1], low:[2,3]};
+const GROUP_LABEL = {high:'2・1弦', low:'4・3弦', b:'5弦'};
+// 候補の位置（"s-f"）が複数あれば、どのグループで答えるかをランダムに決める
+function pickGroup(keys){
+  if(keys.length<=1) return {grp:null, targets:keys};
+  const opts=[]; Object.entries(strGroups()).forEach(([g,ss])=>{ const x=keys.filter(k=>ss.includes(+k.split('-')[0])); if(x.length) opts.push([g,x]); });
+  const o=opts[rand(opts.length)]; return {grp:o[0], targets:o[1]};
 }
 
 /* ---------- 指板 ---------- */
@@ -773,8 +783,17 @@ function play(st){
       const k=$('p-keys'); k.className='keys'+(st.nat?' nat':'');
       k.innerHTML=pcs.map(pc=>`<button data-pc="${pc}">${accH(nm(pc))}</button>`).join('');
     } else {
-      $('p-q').innerHTML=`${STRNAME[p.s]}弦で ${nameHtml(G.q.pc)} をタップ`;
-      board($('p-board'), {}, tapPos, Object.assign({range, hlStr:p.s}, W0));
+      if(st.grp){
+        // 範囲内の同じ音すべて → 複数なら「4・3弦」か「2・1弦」をランダムに指定
+        const all=[]; strs.forEach(s=>{ for(let f=range[0];f<=range[1];f++) if(pcOf(midiAt(s,f))===G.q.pc) all.push(s+'-'+f); });
+        const g=pickGroup(all); G.q.targets=g.targets; G.q.grp=g.grp;
+        const hs = g.grp ? strGroups()[g.grp] : null;
+        $('p-q').innerHTML=`${g.grp?GROUP_LABEL[g.grp]+'で ':''}${nameHtml(G.q.pc)} をタップ`;
+        board($('p-board'), {}, tapPos, Object.assign({range, hlStr:hs}, W0));
+      } else {
+        $('p-q').innerHTML=`${STRNAME[p.s]}弦で ${nameHtml(G.q.pc)} をタップ`;
+        board($('p-board'), {}, tapPos, Object.assign({range, hlStr:p.s}, W0));
+      }
       $('p-keys').innerHTML='';
     }
     G.t0=performance.now(); startGoal(goalOf(st));
@@ -793,12 +812,17 @@ function play(st){
     if(f<range[0]||f>range[1]) return;
     const q=G.q, ms=performance.now()-G.t0, pc=pcOf(midiAt(s,f));
     pluck(midiAt(s,f));
-    if(s!==q.s){ fb(`${STRNAME[q.s]}弦で答えてね`); return; }
+    if(q.targets){
+      if(q.grp && !strGroups()[q.grp].includes(s)){ fb(`${GROUP_LABEL[q.grp]}で答えてね`); return; }
+    } else if(s!==q.s){ fb(`${STRNAME[q.s]}弦で答えてね`); return; }
     G.lock=true; stopGoal();
-    const ok = pc===q.pc;
+    const ok = q.targets ? q.targets.includes(s+'-'+f) : pc===q.pc;
     const marks={[s+'-'+f]:{label:nm(pc),cls:ok?'ok':'ng'}};
-    if(!ok){ for(let ff=range[0];ff<=range[1];ff++) if(pcOf(midiAt(q.s,ff))===q.pc) marks[q.s+'-'+ff]={label:nm(q.pc),cls:'ghost'}; }
-    board($('p-board'), marks, null, Object.assign({range, hlStr:q.s}, W0));
+    if(!ok){
+      if(q.targets) q.targets.forEach(k=>{ marks[k]={label:nm(q.pc),cls:'ghost'}; });
+      else for(let ff=range[0];ff<=range[1];ff++) if(pcOf(midiAt(q.s,ff))===q.pc) marks[q.s+'-'+ff]={label:nm(q.pc),cls:'ghost'};
+    }
+    board($('p-board'), marks, null, Object.assign({range, hlStr: q.targets ? (q.grp? strGroups()[q.grp] : null) : q.s}, W0));
     fb(ok? (ms<2000?'すばやい！':'正解！') : `そこは「${nm(pc)}」。点線の場所が正解`, ok);
     G.answered++;
     // 正解時は押した場所、不正解時は本来の場所（出題位置）を記録
@@ -844,8 +868,7 @@ function play(st){
 
   /* --- 度数の位置 --- */
   // 弦のグループ：高い弦（2・1弦）、低い弦（4・3弦）、5弦ベースの5弦
-  const DEG_GROUPS = S.strings===5 ? {high:[0,1], low:[2,3], b:[4]} : {high:[0,1], low:[2,3]};
-  const GROUP_LABEL = {high:'2・1弦', low:'4・3弦', b:'5弦'};
+  const DEG_GROUPS = strGroups();
   const DEGNAME = iv => iv===0 ? 'オクターブ' : `${DEG[iv]}度`;
   function nextDeg(){
     let q=null;
