@@ -294,6 +294,47 @@ nav.bottom{border-top:2.5px solid var(--ink)}
 .board.compact .cell{height:44px}
 .board.compact .dot{min-width:24px;height:24px;font-size:10px;padding:0 3px;border-width:1.5px}
 .board.compact .num{font-size:10px}
+
+/* ===== 横画面（スマホを横にしたとき）：1画面に収める ===== */
+@media (orientation: landscape) and (max-height: 520px){
+  .modal{align-items:center}
+  .sheet{max-width:min(820px,96vw);border-radius:22px;padding:14px 20px;max-height:calc(100vh - 12px)}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:center}
+  .sheet h2{font-size:19px}
+  .sheet ul{margin:6px 0;font-size:13px;line-height:1.65}
+  .sheet .desc{font-size:13px!important;line-height:1.6!important}
+  .sheet .row2{margin-top:10px}
+  .sheet .btn{padding:10px 14px}
+  .result h2{font-size:22px;margin:2px 0}
+  .bigstars{font-size:40px;height:46px;margin:2px 0}
+  .rstats{margin:0 0 8px}
+  .rstats div{padding:6px 4px}
+  .rstats b{font-size:18px}
+  body.playing main{display:grid;grid-template-columns:minmax(230px,33%) 1fr;column-gap:16px;align-content:start;max-width:none;
+    padding:0 calc(12px + env(safe-area-inset-right)) 6px calc(12px + env(safe-area-inset-left))}
+  body.playing main > *{grid-column:1}
+  body.playing main > .pbar{grid-column:1 / -1;padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:2px}
+  body.playing main > .boardwrap{grid-column:2;grid-row:2 / span 7;align-self:center;margin-top:4px}
+  .qhead{margin-top:4px;min-height:52px}
+  .qtext{font-size:15px}
+  .qtext b{font-size:34px!important}
+  .fb{margin-top:4px;font-size:14px;min-height:20px}
+  .keys{gap:6px;margin-top:8px}
+  .keys button{padding:9px 0;font-size:15px}
+  .cell{height:44px}
+  .board{grid-template-columns:22px 30px repeat(var(--cols,12),minmax(26px,1fr))!important}
+  .board.compact .cell{height:40px}
+  .board.compact{grid-template-columns:20px 24px repeat(var(--cols,12),minmax(22px,1fr))!important}
+  .xbtn{width:34px;height:34px}
+  .degbig{font-size:24px!important}
+  .shtitle{font-size:18px!important}
+  .board.nofirst{grid-template-columns:22px repeat(calc(var(--cols) + 1),minmax(26px,1fr))!important}
+}
+@media (orientation: landscape) and (max-height: 380px){
+  .cell{height:38px}
+  .board.compact .cell{height:36px}
+  .keys button{padding:7px 0}
+}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -571,6 +612,8 @@ function board(el, marks, onTap, opt={}){
   const ns=S.strings, nf=opt.maxF ?? MAXF, f0=opt.minF ?? 0, range=opt.range;
   const g=document.createElement('div'); g.className='board'+(S.lefty?' lefty':'')+(opt.compact?' compact':'');
   const cols = nf-f0+(f0===0?0:1);
+  g.style.setProperty('--cols', f0===0 ? cols : cols-1);
+  if(f0>0) g.classList.add('nofirst');
   g.style.gridTemplateColumns = opt.compact ? `20px ${f0===0?'26px ':''}repeat(${cols}, minmax(24px,1fr))` : `24px ${f0===0?'40px ':''}repeat(${cols}, minmax(${cols<=8?38:46}px,1fr))`;
   for(let s=0;s<ns;s++){
     const isHl = Array.isArray(opt.hlStr) ? opt.hlStr.includes(s) : opt.hlStr===s;
@@ -653,13 +696,13 @@ function intro(st){
   rules.push('ライフ ♥♥♥（3回まちがえるとゲームオーバー）');
   rules.push('1問ごとの時間切れはなし。考えながらでOK');
   if(st.time) rules.push(`制限時間 ${st.time}秒`);
-  const m=modal(`<div class="wl">ワールド${st.w+1}　${w.name}</div>
+  const m=modal(`<div class="split"><div class="sl"><div class="wl">ワールド${st.w+1}　${w.name}</div>
     <h2>${st.boss?'⚔️ ':''}${st.id}　${st.t}</h2>
-    <p style="margin:6px 0 0;font-size:14px;line-height:1.7">${st.d}</p>
+    <p class="desc" style="margin:6px 0 0;font-size:14px;line-height:1.7">${st.d}</p></div><div class="sr">
     <ul>${rules.map(r=>`<li>${r}</li>`).join('')}</ul>
     <ul style="list-style:none;padding-left:0;margin-top:-4px">${starRules(st).map(r=>`<li>${r}</li>`).join('')}</ul>
     <div class="mute" style="font-size:13px">${p? `ベスト：★${p.stars}　${p.best}点` : 'はじめての挑戦'}</div>
-    <div class="row2"><button class="btn" id="m-close">もどる</button><button class="btn primary" id="m-start">スタート</button></div>`);
+    <div class="row2"><button class="btn" id="m-close">もどる</button><button class="btn primary" id="m-start">スタート</button></div></div></div>`);
   $('m-close').onclick=closeModal;
   $('m-start').onclick=()=>{ closeModal(); play(st); };
 }
@@ -832,7 +875,7 @@ function play(st){
     }
     G.q=q; G.lock=false; $('p-keys').innerHTML='';
     const gl = q.grp ? GROUP_LABEL[q.grp] : '';
-    $('p-q').innerHTML=`<span style="font-size:14px">ルート：${accH(nm(q.rootM))}（赤い丸）</span><br>${q.far?`<span style="font-size:15px">${q.box[0]}〜${q.box[1]}フレットの</span>`:''}${gl?`<span style="font-size:15px">${gl}の</span>`:''}${q.far||gl?' ':''}<span style="font-size:30px;font-family:var(--hfont)">${accH(DEGNAME(q.iv))}</span> はどこ？`;
+    $('p-q').innerHTML=`<span style="font-size:14px">ルート：${accH(nm(q.rootM))}（赤い丸）</span><br>${q.far?`<span style="font-size:15px">${q.box[0]}〜${q.box[1]}フレットの</span>`:''}${gl?`<span style="font-size:15px">${gl}の</span>`:''}${q.far||gl?' ':''}<span class="degbig" style="font-size:30px;font-family:var(--hfont);white-space:nowrap">${accH(DEGNAME(q.iv))}</span> はどこ？`;
     drawDeg(); G.t0=performance.now(); startGoal(goalOf(st));
   }
   function drawDeg(extra){
@@ -880,7 +923,7 @@ function play(st){
   }
   function drawShape(extra){
     const q=G.q, left=q.shp.pos.filter(x=>!q.found[x.s+'-'+x.f]).length;
-    $('p-q').innerHTML=`${q.sub?`<span style="font-size:13px">${accH(q.sub)}</span><br>`:''}<span style="font-size:22px">${accH(q.title)}</span>
+    $('p-q').innerHTML=`${q.sub?`<span style="font-size:13px">${accH(q.sub)}</span><br>`:''}<span class="shtitle" style="font-size:22px">${accH(q.title)}</span>
       <div class="mute" style="font-size:13px;margin-top:4px">${q.shp.win[0]}〜${q.shp.win[1]}フレットの中の音を全部タップ（あと ${left} か所）</div>`;
     const w=q.shp.win, opt={range:w, minF:Math.max(0,w[0]-1), maxF:Math.min(MAXF,w[1]+1)};
     const anchors={}; q.shp.pos.forEach(x=>{ if(x.iv===0) anchors[x.s+'-'+x.f]={label:'R',cls:'rootghost'}; });
@@ -932,17 +975,17 @@ function play(st){
     const nxt = !st.temp && ALL[st.i+1];
     const nxtOpen = nxt && unlocked(nxt);
     const worldDone = !st.temp && cleared && WORLDS[st.w].stages[WORLDS[st.w].stages.length-1]===st;
-    const m=modal(`<div class="result">
+    const m=modal(`<div class="result split"><div class="sl">
       <div class="wl">${st.temp?'苦手特訓':st.id+'　'+st.t}</div>
       <h2>${cleared? (worldDone?'ワールドクリア！':'ステージクリア！') : (G.lives<=0?'ゲームオーバー':'時間切れ…')}</h2>
       <div class="bigstars">${[0,1,2].map(i=>`<span data-i="${i}">★</span>`).join('')}</div>
-      <div class="newbest">${newBest?'ベストスコア更新！':''}</div>
+      <div class="newbest">${newBest?'ベストスコア更新！':''}</div></div><div class="sr">
       <div class="rstats"><div>スコア<b>${G.score}</b></div><div>正解率<b>${G.correct+G.miss? Math.round(G.correct/(G.correct+G.miss)*100):0}%</b></div><div>${st.type==='shape'?'1音の平均':'平均タイム'}<b>${avg? avg.toFixed(1)+'秒':'-'}</b></div></div>
       ${!cleared ? `<p class="mute" style="font-size:13px;margin:0 0 6px">まちがえた音は「図鑑」の苦手特訓で練習できます。</p>`
         : st.temp ? '' : sc===1 ? `<p style="font-size:14px;margin:0 0 6px;font-weight:700">あと少し！ ${unitOf(st)}${goalOf(st)}秒以内なら★2、次のステージが開きます（今回 ${avg.toFixed(1)}秒）</p>`
         : sc===2 ? `<p class="mute" style="font-size:13px;margin:0 0 6px">★3の条件：${star3Text(st)}</p>` : ''}
       <div class="row2">${cleared && nxtOpen? `<button class="btn" id="r-map">マップ</button><button class="btn" id="r-again">もう一度</button><button class="btn primary" id="r-next">次へ</button>`
-        : `<button class="btn" id="r-map">マップ</button><button class="btn primary" id="r-again">もう一度</button>`}</div></div>`);
+        : `<button class="btn" id="r-map">マップ</button><button class="btn primary" id="r-again">もう一度</button>`}</div></div></div>`);
     m.dataset.lock='1';
     if(cleared){ for(let i=0;i<sc;i++) later(()=>{ const e=m.querySelector(`.bigstars span[data-i="${i}"]`); if(e){ e.classList.add('on'); sfx.star(i); } }, 450+i*380); if(sc===3) later(confetti, 450+3*380); }
     $('r-map').onclick=()=>{ go(st.temp?'dex':'map'); };
